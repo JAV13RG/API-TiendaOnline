@@ -1,16 +1,49 @@
-    <!DOCTYPE html>
-    <html lang="es">
-    <head>
-        <meta charset="UTF-8">
-        <title>{{nombreProyecto}}</title>
-        <style>
-            body { font-family: Arial, sans-serif; text-align: center; padding: 50px; }
-            h1 { color: #333; }
-        </style>
-    </head>
-    <body>
-        <h1>Bienvenido a {{nombreProyecto}} (v{{version}})</h1>
-        <p>Sistema pensado para la gestion de ventas, sus pedidos y reportes.</p>
-        {{estadoHtml}}  
-    </body>
-    </html>
+{% extends 'base.html' %}
+
+{% block title %}Bienvenida{% endblock %}
+
+{% block content %}
+<div class="p-5 mb-4 bg-white rounded-3 shadow-sm text-center">
+    <h1 class="display-6 fw-bold">Bienvenido a {{ nombreProyecto }} (v{{ version }})</h1>
+    <p class="lead">Sistema pensado para la gestión de ventas, sus pedidos y reportes.</p>
+    {% if enMantenimiento %}
+        <div class="alert alert-warning d-inline-block">El sistema se encuentra en mantenimiento.</div>
+    {% else %}
+        <span class="badge text-bg-success">Sistema operativo</span>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-tags"></i> Categorías</h5>
+                <p class="card-text">Administra las categorías de la tienda.</p>
+                <a href="{% url 'categoria_list' %}" class="btn btn-primary">Ver categorías</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-box-seam"></i> Productos</h5>
+                <p class="card-text">Administra los productos, sus precios y categorías.</p>
+                <a href="{% url 'producto_list' %}" class="btn btn-primary">Ver productos</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-braces"></i> API REST</h5>
+                <p class="card-text">Interfaz navegable de Django REST Framework.</p>
+                <a href="/api/" class="btn btn-outline-secondary">Ir a la API</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if not user.is_authenticated %}
+    <p class="text-center text-muted mt-4">Para gestionar categorías y productos debes <a href="{% url 'login' %}">iniciar sesión</a>.</p>
+{% endif %}
+{% endblock %}

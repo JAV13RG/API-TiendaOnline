@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ categoria.nombre }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'bienvenida' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'categoria_list' %}">Categorías</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ categoria.nombre }}</li>
+    </ol>
+</nav>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h1 class="h3">{{ categoria.nombre }}</h1>
+        <dl class="row mb-0">
+            <dt class="col-sm-3">ID</dt>
+            <dd class="col-sm-9">{{ categoria.id }}</dd>
+            <dt class="col-sm-3">Descripción</dt>
+            <dd class="col-sm-9">{{ categoria.descripcion|default:"Sin descripción"|linebreaksbr }}</dd>
+            <dt class="col-sm-3">Cantidad de productos</dt>
+            <dd class="col-sm-9">{{ productos|length }}</dd>
+        </dl>
+    </div>
+    <div class="card-footer bg-white">
+        <a href="{% url 'categoria_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Volver al listado</a>
+        <a href="{% url 'categoria_update' categoria.pk %}" class="btn btn-warning"><i class="bi bi-pencil"></i> Editar</a>
+        <a href="{% url 'categoria_delete' categoria.pk %}" class="btn btn-danger"><i class="bi bi-trash"></i> Eliminar</a>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Productos de esta categoría</h2>
+    <a href="{% url 'producto_create' %}?categoria={{ categoria.pk }}" class="btn btn-sm btn-success"><i class="bi bi-plus-lg"></i> Agregar producto</a>
+</div>
+<div class="card">
+    <ul class="list-group list-group-flush">
+        {% for producto in productos %}
+            <li class="list-group-item d-flex justify-content-between">
+                <a href="{% url 'producto_detail' producto.pk %}">{{ producto.nombre }}</a>
+                <span>${{ producto.precio }}</span>
+            </li>
+        {% empty %}
+            <li class="list-group-item text-muted">Esta categoría aún no tiene productos.</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

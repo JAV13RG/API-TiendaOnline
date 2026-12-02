@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ producto.nombre }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'bienvenida' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'producto_list' %}">Productos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ producto.nombre }}</li>
+    </ol>
+</nav>
+
+<div class="card">
+    <div class="card-body">
+        <h1 class="h3">{{ producto.nombre }}</h1>
+        <dl class="row mb-0">
+            <dt class="col-sm-3">ID</dt>
+            <dd class="col-sm-9">{{ producto.id }}</dd>
+            <dt class="col-sm-3">Descripción</dt>
+            <dd class="col-sm-9">{{ producto.descripcion|linebreaksbr }}</dd>
+            <dt class="col-sm-3">Precio</dt>
+            <dd class="col-sm-9">${{ producto.precio }}</dd>
+            <dt class="col-sm-3">Categoría</dt>
+            <dd class="col-sm-9"><a href="{% url 'categoria_detail' producto.categoria.pk %}">{{ producto.categoria.nombre }}</a></dd>
+            <dt class="col-sm-3">Fecha de creación</dt>
+            <dd class="col-sm-9">{{ producto.fecha_creacion|date:"d-m-Y H:i" }}</dd>
+        </dl>
+    </div>
+    <div class="card-footer bg-white">
+        <a href="{% url 'producto_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Volver al listado</a>
+        <a href="{% url 'producto_update' producto.pk %}" class="btn btn-warning"><i class="bi bi-pencil"></i> Editar</a>
+        <a href="{% url 'producto_delete' producto.pk %}" class="btn btn-danger"><i class="bi bi-trash"></i> Eliminar</a>
+    </div>
+</div>
+{% endblock %}

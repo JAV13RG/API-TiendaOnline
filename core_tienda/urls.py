@@ -22,5 +22,7 @@ handler404 = 'api_ventas.views.error404View' #Ruta para el error 404
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    # Inicio y cierre de sesión (vistas nativas de Django: /accounts/login/, /accounts/logout/)
+    path('accounts/', include('django.contrib.auth.urls')),
     path('', include('api_ventas.urls')),
 ]

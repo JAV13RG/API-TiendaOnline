@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Editar producto{% else %}Nuevo producto{% endif %}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'bienvenida' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'producto_list' %}">Productos</a></li>
+        {% if object %}
+            <li class="breadcrumb-item"><a href="{% url 'producto_detail' object.pk %}">{{ object.nombre }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Editar</li>
+        {% else %}
+            <li class="breadcrumb-item active" aria-current="page">Nuevo</li>
+        {% endif %}
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">{% if object %}Editar producto: {{ object.nombre }}{% else %}Nuevo producto{% endif %}</h1>
+                {% if not form.fields.categoria.queryset.exists %}
+                    <div class="alert alert-warning">
+                        Primero debes <a href="{% url 'categoria_create' %}">crear una categoría</a> para poder registrar productos.
+                    </div>
+                {% endif %}
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% include 'api_ventas/_form_campos.html' %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Guardar</button>
+                        <a href="{% if object %}{% url 'producto_detail' object.pk %}{% else %}{% url 'producto_list' %}{% endif %}" class="btn btn-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
