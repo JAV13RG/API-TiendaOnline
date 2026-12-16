@@ -12,9 +12,30 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 load_dotenv()  # Cargar variables de entorno desde el archivo .env
+
+
+def env_obligatoria(nombre):
+    """Obtiene una variable de entorno obligatoria o detiene el arranque."""
+    valor = os.getenv(nombre)
+    if not valor:
+        raise ImproperlyConfigured(
+            f'Falta la variable de entorno "{nombre}". '
+            'Copia .env.example a .env y completa sus valores.'
+        )
+    return valor
+
+
+def env_bool(nombre, por_defecto=False):
+    return os.getenv(nombre, str(por_defecto)).strip().lower() in ('1', 'true', 'yes', 'si', 'sí')
+
+
+def env_lista(nombre, por_defecto=''):
+    return [v.strip() for v in os.getenv(nombre, por_defecto).split(',') if v.strip()]
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,11 +45,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY')
+# La SECRET_KEY nunca se escribe en el código: se lee desde .env (obligatoria).
+SECRET_KEY = env_obligatoria('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-ALLOWED_HOSTS = ['*']
+DEBUG = env_bool('DEBUG', False)
+ALLOWED_HOSTS = env_lista('ALLOWED_HOSTS', '127.0.0.1,localhost')
 
 # Application definition
 
@@ -40,6 +62,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'drf_yasg',
     'api_ventas',
 ]
 
@@ -79,11 +102,11 @@ WSGI_APPLICATION = 'core_tienda.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME'),
-        'USER': os.environ.get('DB_USER'),
-        'PASSWORD': os.environ.get('DB_PASSWORD'),
-        'HOST': os.environ.get('DB_HOST'),
-        'PORT': os.environ.get('DB_PORT'),
+        'NAME': env_obligatoria('DB_NAME'),
+        'USER': env_obligatoria('DB_USER'),
+        'PASSWORD': env_obligatoria('DB_PASSWORD'),
+        'HOST': os.getenv('DB_HOST', '127.0.0.1'),
+        'PORT': os.getenv('DB_PORT', '5432'),
     }
 }
 
@@ -124,10 +147,78 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 
-# Autenticación: el CRUD web requiere sesión iniciada
+# ---------------------------------------------------------------------------
+# Autenticación mediante sesiones de Django
+# ---------------------------------------------------------------------------
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'bienvenida'
 LOGOUT_REDIRECT_URL = 'bienvenida'
+
+# La sesión se guarda en la base de datos (tabla django_session) y el navegador
+# solo conserva la cookie "sessionid" con el identificador.
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+SESSION_COOKIE_AGE = int(os.getenv('SESSION_COOKIE_AGE', 60 * 60))  # 1 hora
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_HTTPONLY = True        # JavaScript no puede leer la cookie
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_HTTPONLY = False          # Swagger/DRF leen el token CSRF desde la cookie
+SESSION_COOKIE_SECURE = env_bool('COOKIES_SEGURAS', False)  # True en producción (HTTPS)
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+X_FRAME_OPTIONS = 'DENY'
+
+
+# ---------------------------------------------------------------------------
+# Django REST Framework: sesión + permisos por modelo
+# ---------------------------------------------------------------------------
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'api_ventas.permissions.PermisosModeloEstrictos',
+    ],
+}
+
+
+# ---------------------------------------------------------------------------
+# Documentación automática (drf-yasg): Swagger y ReDoc
+# ---------------------------------------------------------------------------
+SWAGGER_SETTINGS = {
+    'USE_SESSION_AUTH': True,          # Botón "Django Login" dentro de Swagger
+    'LOGIN_URL': 'login',
+    'LOGOUT_URL': 'logout',
+    'SECURITY_DEFINITIONS': {},
+    'DEFAULT_MODEL_RENDERING': 'example',
+}
+REDOC_SETTINGS = {
+    'LAZY_RENDERING': False,
+}
+
+
+# ---------------------------------------------------------------------------
+# Registro en consola (inicios/cierres de sesión y accesos denegados)
+# ---------------------------------------------------------------------------
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {
+            'format': '[{asctime}] {levelname} {name}: {message}',
+            'style': '{',
+            'datefmt': '%d/%m/%Y %H:%M:%S',
+        },
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'loggers': {
+        'api_ventas.seguridad': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+        'django.security': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+        # Evita el traceback completo en cada 403; el acceso denegado se registra
+        # de forma resumida en api_ventas.seguridad
+        'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False},
+    },
+}
 
 
 # Email

@@ -36,11 +36,23 @@
                     <li class="nav-item">
                         <a class="nav-link" href="/api/">API REST</a>
                     </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if url_name == 'schema-swagger-ui' or url_name == 'schema-redoc' %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Documentación</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'schema-swagger-ui' %}"><i class="bi bi-filetype-json"></i> Swagger</a></li>
+                            <li><a class="dropdown-item" href="{% url 'schema-redoc' %}"><i class="bi bi-book"></i> ReDoc</a></li>
+                        </ul>
+                    </li>
+                    {% if user.is_staff %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-gear"></i> Administración</a>
+                    </li>
+                    {% endif %}
                 </ul>
                 {% endwith %}
                 <ul class="navbar-nav">
                     {% if user.is_authenticated %}
-                        <li class="nav-item"><span class="navbar-text me-3"><i class="bi bi-person-circle"></i> {{ user.username }}</span></li>
+                        <li class="nav-item"><span class="navbar-text me-3"><i class="bi bi-person-circle"></i> {{ user.username }}{% for g in user.groups.all %} <span class="badge text-bg-secondary">{{ g.name }}</span>{% endfor %}{% if user.is_superuser %} <span class="badge text-bg-warning">superusuario</span>{% endif %}</span></li>
                         <li class="nav-item">
                             <form method="post" action="{% url 'logout' %}" class="d-inline">
                                 {% csrf_token %}

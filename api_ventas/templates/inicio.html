@@ -36,8 +36,10 @@
         <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title"><i class="bi bi-braces"></i> API REST</h5>
-                <p class="card-text">Interfaz navegable de Django REST Framework.</p>
+                <p class="card-text">Interfaz navegable de Django REST Framework y documentación automática.</p>
                 <a href="/api/" class="btn btn-outline-secondary">Ir a la API</a>
+                <a href="{% url 'schema-swagger-ui' %}" class="btn btn-outline-success">Swagger</a>
+                <a href="{% url 'schema-redoc' %}" class="btn btn-outline-danger">ReDoc</a>
             </div>
         </div>
     </div>
@@ -45,5 +47,30 @@
 
 {% if not user.is_authenticated %}
     <p class="text-center text-muted mt-4">Para gestionar categorías y productos debes <a href="{% url 'login' %}">iniciar sesión</a>.</p>
+{% else %}
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title"><i class="bi bi-person-badge"></i> Tus permisos</h5>
+            <table class="table table-sm mb-0 text-center">
+                <thead><tr><th class="text-start">Recurso</th><th>Ver</th><th>Crear</th><th>Editar</th><th>Eliminar</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td class="text-start">Categorías</td>
+                        <td>{% if perms.api_ventas.view_categoria %}✅{% else %}❌{% endif %}</td>
+                        <td>{% if perms.api_ventas.add_categoria %}✅{% else %}❌{% endif %}</td>
+                        <td>{% if perms.api_ventas.change_categoria %}✅{% else %}❌{% endif %}</td>
+                        <td>{% if perms.api_ventas.delete_categoria %}✅{% else %}❌{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start">Productos</td>
+                        <td>{% if perms.api_ventas.view_producto %}✅{% else %}❌{% endif %}</td>
+                        <td>{% if perms.api_ventas.add_producto %}✅{% else %}❌{% endif %}</td>
+                        <td>{% if perms.api_ventas.change_producto %}✅{% else %}❌{% endif %}</td>
+                        <td>{% if perms.api_ventas.delete_producto %}✅{% else %}❌{% endif %}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
 {% endif %}
 {% endblock %}

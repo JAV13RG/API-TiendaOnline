@@ -1,7 +1,10 @@
-from django.contrib.auth.mixins import LoginRequiredMixin
+import logging
+
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.http import HttpResponse
 from django.shortcuts import render
+from django.utils.decorators import method_decorator
 from django.urls import reverse_lazy
 from django.views.generic import (
     CreateView,
@@ -10,11 +13,14 @@ from django.views.generic import (
     ListView,
     UpdateView,
 )
+from drf_yasg.utils import swagger_auto_schema
 from rest_framework import viewsets
 
 from .forms import CategoriaForm, ProductoForm
 from .models import Categoria, Producto
 from .serializers import CategoriaSerializer, ProductoSerializer
+
+logger = logging.getLogger('api_ventas.seguridad')
 
 
 # ---------------------------------------------------------------------------
@@ -53,24 +59,62 @@ def error404View(request, exception):
     return HttpResponse(html, status=404)
 
 
+def error403View(request, exception=None):
+    """Acceso denegado: el usuario inició sesión pero no tiene el permiso requerido."""
+    usuario = request.user.username if request.user.is_authenticated else 'anónimo'
+    logger.warning('ACCESO DENEGADO (403): usuario="%s" ruta=%s', usuario, request.path)
+    return render(request, '403.html', status=403)
+
+
 # ---------------------------------------------------------------------------
 # API REST (Evaluación 2)
 # ---------------------------------------------------------------------------
+@method_decorator(name='list', decorator=swagger_auto_schema(
+    operation_summary='Listar categorías', operation_description='Requiere el permiso **view_categoria**.'))
+@method_decorator(name='retrieve', decorator=swagger_auto_schema(
+    operation_summary='Obtener una categoría', operation_description='Requiere el permiso **view_categoria**.'))
+@method_decorator(name='create', decorator=swagger_auto_schema(
+    operation_summary='Crear una categoría', operation_description='Requiere el permiso **add_categoria**.'))
+@method_decorator(name='update', decorator=swagger_auto_schema(
+    operation_summary='Reemplazar una categoría', operation_description='Requiere el permiso **change_categoria**.'))
+@method_decorator(name='partial_update', decorator=swagger_auto_schema(
+    operation_summary='Modificar parcialmente una categoría', operation_description='Requiere el permiso **change_categoria**.'))
+@method_decorator(name='destroy', decorator=swagger_auto_schema(
+    operation_summary='Eliminar una categoría',
+    operation_description='Requiere el permiso **delete_categoria**. Elimina también sus productos (CASCADE).'))
 class CategoriaViewSet(viewsets.ModelViewSet):
-    queryset = Categoria.objects.all()
+    """Gestión de las categorías de la tienda."""
+    queryset = Categoria.objects.all().order_by('id')
     serializer_class = CategoriaSerializer
 
 
+@method_decorator(name='list', decorator=swagger_auto_schema(
+    operation_summary='Listar productos', operation_description='Requiere el permiso **view_producto**.'))
+@method_decorator(name='retrieve', decorator=swagger_auto_schema(
+    operation_summary='Obtener un producto', operation_description='Requiere el permiso **view_producto**.'))
+@method_decorator(name='create', decorator=swagger_auto_schema(
+    operation_summary='Crear un producto', operation_description='Requiere el permiso **add_producto**.'))
+@method_decorator(name='update', decorator=swagger_auto_schema(
+    operation_summary='Reemplazar un producto', operation_description='Requiere el permiso **change_producto**.'))
+@method_decorator(name='partial_update', decorator=swagger_auto_schema(
+    operation_summary='Modificar parcialmente un producto', operation_description='Requiere el permiso **change_producto**.'))
+@method_decorator(name='destroy', decorator=swagger_auto_schema(
+    operation_summary='Eliminar un producto', operation_description='Requiere el permiso **delete_producto**.'))
 class ProductoViewSet(viewsets.ModelViewSet):
-    queryset = Producto.objects.all()
+    """Gestión de los productos de la tienda."""
+    queryset = Producto.objects.select_related('categoria').order_by('id')
     serializer_class = ProductoSerializer
 
 
 # ---------------------------------------------------------------------------
 # CRUD web de Categoría (vistas basadas en clases)
-# Todas requieren inicio de sesión: la única vista pública es la bienvenida.
+# Todas requieren inicio de sesión (LoginRequiredMixin) y además el permiso
+# correspondiente (PermissionRequiredMixin):
+#   - Sin sesión            -> redirige a /accounts/login/?next=...
+#   - Con sesión sin permiso -> 403 Acceso denegado (plantilla 403.html)
 # ---------------------------------------------------------------------------
-class CategoriaListView(LoginRequiredMixin, ListView):
+class CategoriaListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    permission_required = 'api_ventas.view_categoria'
     model = Categoria
     template_name = 'api_ventas/categoria_list.html'
     context_object_name = 'categorias'
@@ -78,7 +122,8 @@ class CategoriaListView(LoginRequiredMixin, ListView):
     ordering = ['nombre']
 
 
-class CategoriaDetailView(LoginRequiredMixin, DetailView):
+class CategoriaDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    permission_required = 'api_ventas.view_categoria'
     model = Categoria
     template_name = 'api_ventas/categoria_detail.html'
     context_object_name = 'categoria'
@@ -89,7 +134,8 @@ class CategoriaDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class CategoriaCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class CategoriaCreateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    permission_required = 'api_ventas.add_categoria'
     model = Categoria
     form_class = CategoriaForm
     template_name = 'api_ventas/categoria_form.html'
@@ -97,7 +143,8 @@ class CategoriaCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     success_message = 'Categoría "%(nombre)s" creada correctamente.'
 
 
-class CategoriaUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class CategoriaUpdateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    permission_required = 'api_ventas.change_categoria'
     model = Categoria
     form_class = CategoriaForm
     template_name = 'api_ventas/categoria_form.html'
@@ -107,7 +154,8 @@ class CategoriaUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         return reverse_lazy('categoria_detail', kwargs={'pk': self.object.pk})
 
 
-class CategoriaDeleteView(LoginRequiredMixin, SuccessMessageMixin, DeleteView):
+class CategoriaDeleteView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
+    permission_required = 'api_ventas.delete_categoria'
     model = Categoria
     template_name = 'api_ventas/categoria_confirm_delete.html'
     context_object_name = 'categoria'
@@ -120,7 +168,8 @@ class CategoriaDeleteView(LoginRequiredMixin, SuccessMessageMixin, DeleteView):
 # ---------------------------------------------------------------------------
 # CRUD web de Producto (vistas basadas en clases)
 # ---------------------------------------------------------------------------
-class ProductoListView(LoginRequiredMixin, ListView):
+class ProductoListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    permission_required = 'api_ventas.view_producto'
     model = Producto
     template_name = 'api_ventas/producto_list.html'
     context_object_name = 'productos'
@@ -141,7 +190,8 @@ class ProductoListView(LoginRequiredMixin, ListView):
         return context
 
 
-class ProductoDetailView(LoginRequiredMixin, DetailView):
+class ProductoDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    permission_required = 'api_ventas.view_producto'
     model = Producto
     template_name = 'api_ventas/producto_detail.html'
     context_object_name = 'producto'
@@ -150,7 +200,8 @@ class ProductoDetailView(LoginRequiredMixin, DetailView):
         return Producto.objects.select_related('categoria')
 
 
-class ProductoCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class ProductoCreateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    permission_required = 'api_ventas.add_producto'
     model = Producto
     form_class = ProductoForm
     template_name = 'api_ventas/producto_form.html'
@@ -168,7 +219,8 @@ class ProductoCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
         return reverse_lazy('producto_detail', kwargs={'pk': self.object.pk})
 
 
-class ProductoUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class ProductoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    permission_required = 'api_ventas.change_producto'
     model = Producto
     form_class = ProductoForm
     template_name = 'api_ventas/producto_form.html'
@@ -178,7 +230,8 @@ class ProductoUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         return reverse_lazy('producto_detail', kwargs={'pk': self.object.pk})
 
 
-class ProductoDeleteView(LoginRequiredMixin, SuccessMessageMixin, DeleteView):
+class ProductoDeleteView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
+    permission_required = 'api_ventas.delete_producto'
     model = Producto
     template_name = 'api_ventas/producto_confirm_delete.html'
     context_object_name = 'producto'

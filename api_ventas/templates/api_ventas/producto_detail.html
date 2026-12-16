@@ -29,8 +29,8 @@
     </div>
     <div class="card-footer bg-white">
         <a href="{% url 'producto_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Volver al listado</a>
-        <a href="{% url 'producto_update' producto.pk %}" class="btn btn-warning"><i class="bi bi-pencil"></i> Editar</a>
-        <a href="{% url 'producto_delete' producto.pk %}" class="btn btn-danger"><i class="bi bi-trash"></i> Eliminar</a>
+        {% if perms.api_ventas.change_producto %}<a href="{% url 'producto_update' producto.pk %}" class="btn btn-warning"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+        {% if perms.api_ventas.delete_producto %}<a href="{% url 'producto_delete' producto.pk %}" class="btn btn-danger"><i class="bi bi-trash"></i> Eliminar</a>{% endif %}
     </div>
 </div>
 {% endblock %}
